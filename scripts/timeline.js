@@ -78,11 +78,47 @@
     reveals.forEach(function (el) { el.classList.add('visible'); });
   }
 
+  function loadGif(img) {
+    if (!img || img.dataset.loading === 'true' || img.dataset.loaded === 'true') return;
+    var src = img.getAttribute('data-src');
+    if (!src) return;
+    img.dataset.loading = 'true';
+    img.onload = function () {
+      img.dataset.loaded = 'true';
+      img.dataset.loading = 'false';
+      img.classList.add('gif-ready');
+    };
+    img.onerror = function () {
+      var fallback = img.getAttribute('data-gif');
+      if (fallback && img.getAttribute('src') !== fallback) {
+        img.src = fallback;
+      }
+      img.dataset.loading = 'false';
+    };
+    img.src = src;
+  }
+
+  var lazyGifs = document.querySelectorAll('.lazy-gif');
+  if ('IntersectionObserver' in window) {
+    var gifObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          loadGif(entry.target);
+          gifObserver.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '200px 0px' });
+    lazyGifs.forEach(function (img) { gifObserver.observe(img); });
+  } else {
+    lazyGifs.forEach(loadGif);
+  }
+
   document.querySelectorAll('.gallery figure').forEach(function (fig) {
     fig.addEventListener('click', function () {
       var img = fig.querySelector('img');
       if (!img || !lightbox) return;
-      lightboxImg.src = img.getAttribute('src');
+      loadGif(img);
+      lightboxImg.src = img.getAttribute('data-src') || img.currentSrc || img.src;
       lightboxImg.alt = img.getAttribute('alt') || '';
       lightboxCaption.textContent = img.getAttribute('alt') || '';
       lightbox.classList.remove('hidden');
